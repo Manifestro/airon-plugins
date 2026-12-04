@@ -115,13 +115,28 @@ def save(path: Path, state: dict[str, Any]) -> None:
 def render(loop: dict[str, Any], status: list[str]) -> str:
     """The next step, from the loop as the server holds it now: a goal changed on the web shows
     up here."""
+    done_when = str(loop.get("done_when") or "").strip()
+    if loop.get("metric"):
+        better = "lower is better" if loop.get("direction") == "min" else "higher is better"
+        judge = (
+            f"Judged by `{loop.get('metric')}` ({better}, target "
+            f"{float(loop.get('target') or 0):g}): the loop ends by itself when a closed "
+            "experiment reaches the target."
+        )
+        if done_when:
+            judge += f" Also asked of it: {done_when}"
+    else:
+        judge = (
+            f"Done when: {done_when or 'the goal above is met'}. Nobody else can judge this: when"
+            " it is met and recorded in Airon, end the turn with"
+            " `<airon-loop>done: what is done, in one sentence</airon-loop>`. Not before, and"
+            " never to escape hard work."
+        )
     values = {
         "project": str(loop.get("project")),
         "turn": str(loop.get("turn")),
         "goal": str(loop.get("goal")),
-        "metric": str(loop.get("metric")),
-        "direction": "lower is better" if loop.get("direction") == "min" else "higher is better",
-        "target": f"{float(loop.get('target') or 0):g}",
+        "judge": judge,
         "max_experiments": str(loop.get("max_experiments")),
         "budget_floor": f"{float(loop.get('budget_floor_usd') or 0):g}",
         "status": "\n".join(f"- {line}" for line in status) or "- (no figures this turn)",
@@ -225,14 +240,18 @@ def start(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="/airon:loop")
     parser.add_argument("goal", nargs="+", help="what the loop is after, in words")
     parser.add_argument("--project", required=True, help="the Airon project slug")
-    parser.add_argument("--metric", required=True, help="the eval/ metric, e.g. eval/wer")
-    parser.add_argument("--goal", dest="direction", required=True, choices=("min", "max"))
-    parser.add_argument("--target", required=True, type=float, help="value that ends the loop")
+    parser.add_argument("--done", default="", help="what done means, in words")
+    parser.add_argument("--metric", help="the eval/ metric that judges it, e.g. eval/wer")
+    parser.add_argument("--goal", dest="direction", choices=("min", "max"))
+    parser.add_argument("--target", type=float, help="value of the metric that ends the loop")
     parser.add_argument("--max-experiments", type=int, default=10)
     parser.add_argument("--budget-floor", type=float, default=20.0, help="US dollars")
     parser.add_argument("--max-turns", type=int, default=200)
     parser.add_argument("--max-wait-hours", type=float, default=24.0)
     args = parser.parse_args(argv)
+    numbers = (args.metric, args.direction, args.target)
+    if any(v is not None for v in numbers) and None in numbers:
+        parser.error("--metric, --goal and --target go together: all three or none")
 
     path = state_path()
     if load(path) is not None:
@@ -240,15 +259,15 @@ def start(argv: list[str]) -> int:
         return 1
     body = {
         "goal": " ".join(args.goal),
-        "metric": args.metric,
-        "direction": args.direction,
-        "target": args.target,
+        "done_when": args.done,
         "max_experiments": args.max_experiments,
         "budget_floor_usd": args.budget_floor,
         "max_turns": args.max_turns,
         "max_wait_hours": args.max_wait_hours,
         "where": f"{socket.gethostname()}:{os.getcwd()}"[:300],
     }
+    if args.metric is not None:
+        body.update(metric=args.metric, direction=args.direction, target=args.target)
     try:
         loop = call("POST", f"/api/projects/{urllib.parse.quote(args.project)}/loops", body)
     except ApiError as exc:

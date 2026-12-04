@@ -73,6 +73,8 @@ from a previous run (`get_run`). Do not change the gates after seeing curves.
    Use the version you just read.
 7. `launch(session_id, yaml=<the file's text>, experiment="XX-07", commit="<sha>")`. It is billable
    from the start. The commit must match the one on the experiment.
+   From a terminal the same is `airon launch` (and `airon status XX-07 --watch` to follow it):
+   skill `airon-cli`.
 8. Never rent a machine any other way. Never launch a config that differs from the one the
    experiment records without updating the experiment.
 

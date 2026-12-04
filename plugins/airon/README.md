@@ -32,10 +32,17 @@ or run `airon login` once: the plugin reads what it saves in the same place the 
 
 ## Commands
 
-- `/airon:loop GOAL --project SLUG --metric eval/NAME --goal min|max --target N` starts a research
-  loop. The agent works the project one step a turn until a closed experiment reaches the target,
-  the experiment limit is hit or the budget floor is reached. People follow and stop it on the
-  project's page. See `docs/loops.md`.
+- `/airon:loop GOAL --project SLUG [--done WORDS]` starts a research loop toward any goal: prepare
+  a dataset, finish a migration, train a model. The agent works the project one step a turn and
+  says when the goal is done. Add `--metric eval/NAME --goal min|max --target N` when the goal is
+  a number: then Airon itself ends the loop when a closed experiment reaches the target. Either way
+  it also ends at the experiment limit (`--max-experiments`, 10) or the budget floor
+  (`--budget-floor`, $20). People follow, change and stop it on the project's page.
+
+  ```
+  /airon:loop Prepare post-train data: DuplexChat first, then the rest --project dy --done "every dataset is in the catalogue"
+  /airon:loop Lower WER on the test set --project dy --metric eval/wer --goal min --target 0.1
+  ```
 - `/airon:cancel` ends the loop that is on in this directory.
 
 ## Skills
@@ -46,6 +53,7 @@ In `skills/`:
 - `airon-debug-job`
 - `airon-yaml`
 - `airon-tracking`
+- `airon-cli`: start, follow, retry and stop jobs with the `airon` command; `airon sync` for runs saved offline
 
 ## Guards
 
