@@ -43,7 +43,15 @@ or run `airon login` once: the plugin reads what it saves in the same place the 
   /airon:loop Prepare post-train data: DuplexChat first, then the rest --project dy --done "every dataset is in the catalogue"
   /airon:loop Lower WER on the test set --project dy --metric eval/wer --goal min --target 0.1
   ```
+- `/airon:resume [LOOP_ID]` goes on with the loop of this directory (or the one named, from the
+  project's page) in this session: after a crash, a closed window or a restart. Jobs keep running
+  meanwhile; nothing is lost.
 - `/airon:cancel` ends the loop that is on in this directory.
+
+While the agent waits for a job, a person or a machine, it ends its turn and the plugin waits for
+it: it asks Airon once a minute whether anything changed (a job's stage or end, an experiment, a
+question, the loop itself) and wakes the agent only then, or after 50 minutes to check in. Waiting
+costs no model time. `AIRON_LOOP_POLL_S` and `AIRON_LOOP_WAIT_S` change the two intervals.
 
 ## Skills
 

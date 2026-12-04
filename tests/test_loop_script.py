@@ -12,8 +12,13 @@ spec = importlib.util.spec_from_file_location("loop", SCRIPT)
 loop = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(loop)
 
-BASE = {"project": "dy", "turn": 2, "goal": "Prepare data", "max_experiments": 10,
-        "budget_floor_usd": 20.0}
+BASE = {
+    "project": "dy",
+    "turn": 2,
+    "goal": "Prepare data",
+    "max_experiments": 10,
+    "budget_floor_usd": 20.0,
+}
 
 
 def test_a_goal_in_words_asks_the_agent_to_say_done():
@@ -39,7 +44,8 @@ def test_start_wants_all_three_metric_flags_or_none(monkeypatch, tmp_path, capsy
     (tmp_path / ".claude" / "airon-loop.local.json").unlink()
     args = ["x", "--project", "dy", "--metric", "eval/wer", "--goal", "min", "--target", "0.1"]
     assert loop.start(args) == 0
-    assert (sent[-1]["metric"], sent[-1]["direction"], sent[-1]["target"]) == ("eval/wer", "min", 0.1)
+    assert (sent[-1]["metric"], sent[-1]["direction"]) == ("eval/wer", "min")
+    assert sent[-1]["target"] == 0.1
 
 
 def test_requests_carry_the_plugin_agent_name(monkeypatch):
@@ -64,3 +70,77 @@ def test_requests_carry_the_plugin_agent_name(monkeypatch):
     monkeypatch.setattr(loop.urllib.request, "urlopen", fake)
     loop.call("GET", "/api/loops/x")
     assert seen["agent"].startswith("airon-plugin/")
+
+
+def answers(monkeypatch, replies):
+    """Fake Airon: each GET /watch gets the next reply (an exception is raised)."""
+    seen = []
+
+    def fake(method, path, body=None):
+        seen.append(path)
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(loop, "call", fake)
+    monkeypatch.setattr(loop, "POLL_SECONDS", 0.0)
+    monkeypatch.setattr(loop.time, "sleep", lambda s: None)
+    return seen
+
+
+def test_wait_wakes_when_the_fingerprint_moves(monkeypatch):
+    seen = answers(
+        monkeypatch,
+        [{"status": "running", "fingerprint": "a"}] * 3
+        + [{"status": "running", "fingerprint": "b"}],
+    )
+    woke = loop.wait("L1", "a")
+    assert "something changed" in woke["note"] and len(seen) == 4
+    assert seen[0] == "/api/loops/L1/watch"
+
+
+def test_wait_ends_when_a_person_stops_the_loop(monkeypatch):
+    answers(monkeypatch, [{"status": "stopped", "end_reason": "enough", "fingerprint": "a"}])
+    assert loop.wait("L1", "a") == {"ended": "enough"}
+
+
+def test_wait_gives_up_after_its_time_and_says_to_wait_again(monkeypatch):
+    answers(monkeypatch, [{"status": "running", "fingerprint": "a"}] * 5)
+    clock = iter(range(0, 10_000, 60))
+    monkeypatch.setattr(loop.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(loop, "WAIT_SECONDS", 200.0)
+    woke = loop.wait("L1", "a")
+    assert "nothing changed" in woke["note"] and "<airon-loop>waiting" in woke["note"]
+
+
+def test_wait_survives_a_few_failures_and_ends_on_a_lost_key(monkeypatch):
+    blip = loop.ApiError("down")
+    answers(monkeypatch, [blip, blip, {"status": "running", "fingerprint": "b"}])
+    assert "something changed" in loop.wait("L1", "a")["note"]
+    answers(monkeypatch, [loop.ApiError("Airon answered 401: no", 401)])
+    assert loop.wait("L1", "a") == {"ended": "Airon answered 401: no"}
+
+
+def test_resume_takes_over_the_folders_loop(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "new")
+    loop.save(loop.state_path(), {"loop_id": "L1", "session_id": "old", "loop": {}})
+    monkeypatch.setattr(
+        loop, "call", lambda m, p, b=None: {"id": "L1", "status": "running", **BASE}
+    )
+    assert loop.resume([]) == 0
+    assert loop.load(loop.state_path())["session_id"] == "new"
+    assert "resumed in a new session" in capsys.readouterr().out
+
+
+def test_resume_refuses_an_ended_loop_and_needs_an_id(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert loop.resume([]) == 1
+    monkeypatch.setattr(loop, "call", lambda m, p, b=None: {"id": "L2", "status": "over"})
+    assert loop.resume(["L2"]) == 1 and loop.load(loop.state_path()) is None
+
+
+def test_wait_on_a_server_without_watch_wakes_and_ends_nothing(monkeypatch):
+    answers(monkeypatch, [loop.ApiError("Airon answered 404: Not Found", 404)])
+    assert "cannot wait" in loop.wait("L1", "a")["note"]

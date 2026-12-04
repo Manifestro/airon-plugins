@@ -14,7 +14,8 @@ not this chat: the next turn may start without your memory of this one.
 
 1. `connect` if you have no session_id in this conversation (project `{project}`), else `whatsnew`.
    Answer anything in `inbox` that is addressed to you.
-2. A job is running: `wait_job` (timeout_s=600) once. If it is still going, end the turn.
+2. A job is running and there is nothing else to do for the goal: do not wait for it yourself.
+   End the turn at once with `<airon-loop>waiting</airon-loop>` (see below).
 3. A job is `held` or failed: read `job_status` with `stage=` and `grep=`, fix the code, commit,
    push, `retry_job` with the new commit. Never a new `launch` instead of a retry.
 4. A job finished: read its result (metrics, `summary.md`, `list_files`), record it on the
@@ -29,9 +30,11 @@ not this chat: the next turn may start without your memory of this one.
    configuration or one piece of work; a variant is a sibling, never "1a/1b". Work that needs no
    machine (code, documents, a question to a person) is done directly.
 
-Waiting is a step too. A job in `approval` or `queued`, or a question to a person: call
-`wait_job` or `inbox(wait_s=600)` once and end the turn with the line
-`<airon-loop>waiting</airon-loop>`. Never sleep in a shell.
+Waiting is a step too, and it is free: a job running, in `approval` or `queued`, or a question to a
+person. End the turn with the line `<airon-loop>waiting</airon-loop>` and call no waiting tool
+(`wait_job`, `inbox(wait_s=...)`) first. The loop then waits for you, without you, and wakes you
+when a job changes stage or ends, an experiment changes, a question comes, or a person changes the
+loop; or after about 50 minutes, to check in. Never sleep in a shell.
 
 Never, inside this loop:
 - stop a job that runs on several shards or has run for more than an hour. Explain why it should

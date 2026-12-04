@@ -20,6 +20,7 @@ import os
 import re
 import socket
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,7 +31,12 @@ STATE = Path(".claude") / "airon-loop.local.json"
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "step.md"
 MARK = re.compile(r"<airon-loop>(.*?)</airon-loop>", re.S)
 API_FAILURES_TO_END = 3
-VERSION = "0.2.1"
+VERSION = "0.3.0"
+# While the agent waits, this script waits for it, asking Airon every POLL seconds whether
+# anything worth waking for happened, up to WAIT seconds per turn (under the hook's timeout).
+WAIT_SECONDS = float(os.environ.get("AIRON_LOOP_WAIT_S") or 3000)
+POLL_SECONDS = float(os.environ.get("AIRON_LOOP_POLL_S") or 60)
+WATCH_FAILURES_TO_WAKE = 5
 USER_AGENT = f"airon-plugin/{VERSION}"
 
 
@@ -197,6 +203,43 @@ def end(path: Path, why: str) -> int:
     return 0
 
 
+def wait(loop_id: str, first: str) -> dict[str, Any]:
+    """Wait here, at no cost to the agent, until the project moves: a job changes stage or
+    ends, an experiment changes, a question comes, a person changes or stops the loop. Gives
+    {"ended": why} when the loop is over, else {"note": what woke it, "loop": the loop now}."""
+    deadline = time.monotonic() + WAIT_SECONDS
+    failures = 0
+    started = time.monotonic()
+    while time.monotonic() < deadline:
+        time.sleep(min(POLL_SECONDS, max(0.0, deadline - time.monotonic())))
+        try:
+            seen = call("GET", f"/api/loops/{loop_id}/watch")
+        except ApiError as exc:
+            if exc.code == 404:  # a server from before waiting: wake as before, end nothing
+                return {"note": "this Airon cannot wait for you: check the job yourself"}
+            if exc.code in (401, 403):
+                return {"ended": str(exc)}
+            failures += 1
+            if failures >= WATCH_FAILURES_TO_WAKE:
+                return {"note": f"Airon could not be asked while you waited ({exc})."}
+            continue
+        failures = 0
+        if seen.get("status") != "running":
+            return {"ended": str(seen.get("end_reason") or seen.get("status"))}
+        if seen.get("fingerprint") != first:
+            minutes = max(1, round((time.monotonic() - started) / 60))
+            return {
+                "note": f"something changed in the project after {minutes} min of waiting:"
+                " see `whatsnew` and the job's status",
+                "loop": seen.get("loop") or {},
+            }
+    return {
+        "note": f"nothing changed in {WAIT_SECONDS / 60:.0f} min of waiting: if you are still"
+        " waiting on the same thing, do not call any tool, just end the turn at once with"
+        " <airon-loop>waiting</airon-loop>"
+    }
+
+
 def hook() -> int:
     try:
         data = json.loads(sys.stdin.read() or "{}")
@@ -223,7 +266,13 @@ def hook() -> int:
         save(path, state)
         loop = dict(state.get("loop") or {})
         status = [f"{exc} (try {state['api_failures']} of {API_FAILURES_TO_END})"]
-        emit({"decision": "block", "reason": render(loop, status), "systemMessage": status[0]})
+        emit(
+            {
+                "decision": "block",
+                "reason": render(loop, status),
+                "systemMessage": status[0],
+            }
+        )
         return 0
 
     loop = answer.get("loop") or {}
@@ -233,6 +282,14 @@ def hook() -> int:
     state["loop"] = loop
     save(path, state)
     status = [str(line) for line in answer.get("status") or []]
+    if said.lower() == "waiting" and answer.get("fingerprint"):
+        woke = wait(state["loop_id"], str(answer["fingerprint"]))
+        if woke.get("ended"):
+            return end(path, woke["ended"])
+        status = [woke["note"], *status]
+        if woke.get("loop"):  # a goal changed on the web while it waited
+            loop = state["loop"] = woke["loop"]
+            save(path, state)
     emit(
         {
             "decision": "block",
@@ -293,6 +350,48 @@ def start(argv: list[str]) -> int:
     return 0
 
 
+def resume(argv: list[str]) -> int:
+    """Take over the loop of this folder (or the one named) in this session: after a crash, a
+    closed window or a new session. Airon keeps the loop; this only says which session drives
+    it now."""
+    path = state_path()
+    state = load(path) or {}
+    loop_id = (argv[0] if argv else "") or str(state.get("loop_id") or "")
+    if not loop_id:
+        print(
+            "No Airon loop is recorded in this folder. Give its id (on the project's page): "
+            "/airon:resume LOOP_ID"
+        )
+        return 1
+    try:
+        loop = call("GET", f"/api/loops/{urllib.parse.quote(loop_id)}")
+    except ApiError as exc:
+        print(exc)
+        return 1
+    if loop.get("status") != "running":
+        path.unlink(missing_ok=True)
+        print(
+            f"That loop is {loop.get('status')}: {loop.get('end_reason') or ''}. Nothing to resume."
+        )
+        return 1
+    save(
+        path,
+        {
+            "loop_id": loop["id"],
+            "session_id": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
+            "loop": loop,
+        },
+    )
+    print(
+        render(
+            loop,
+            ["resumed in a new session: `connect` and `whatsnew` show where things stand"],
+        )
+    )
+    print(f"\nLoop {loop['id']} goes on in this session.")
+    return 0
+
+
 def cancel() -> int:
     path = state_path()
     state = load(path)
@@ -301,7 +400,11 @@ def cancel() -> int:
         return 0
     note = ""
     try:
-        call("POST", f"/api/loops/{state['loop_id']}/stop", {"reason": "cancelled in the session"})
+        call(
+            "POST",
+            f"/api/loops/{state['loop_id']}/stop",
+            {"reason": "cancelled in the session"},
+        )
     except ApiError as exc:
         note = f" Airon was not told ({exc}); stop it on the project's page."
     path.unlink(missing_ok=True)
@@ -311,7 +414,7 @@ def cancel() -> int:
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: loop.py start ARGS | hook | cancel")
+        print("usage: loop.py start ARGS | resume [LOOP_ID] | hook | cancel")
         return 2
     command, rest = sys.argv[1], sys.argv[2:]
     if command == "hook":
@@ -324,6 +427,8 @@ def main() -> int:
         return start(rest)
     if command == "cancel":
         return cancel()
+    if command == "resume":
+        return resume(rest)
     print(f"unknown command {command}")
     return 2
 

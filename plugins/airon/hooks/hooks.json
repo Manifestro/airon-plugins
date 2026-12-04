@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/loop.py\" hook",
-            "timeout": 60
+            "timeout": 3300
           }
         ]
       }
