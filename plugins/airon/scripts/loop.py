@@ -30,6 +30,8 @@ STATE = Path(".claude") / "airon-loop.local.json"
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "step.md"
 MARK = re.compile(r"<airon-loop>(.*?)</airon-loop>", re.S)
 API_FAILURES_TO_END = 3
+VERSION = "0.2.1"
+USER_AGENT = f"airon-plugin/{VERSION}"
 
 
 class ApiError(Exception):
@@ -71,7 +73,12 @@ def credentials() -> tuple[str, str]:
 def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
     url, key = credentials()
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json"}
+    # A proxy in front of Airon may refuse Python's default agent name.
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "Accept": "application/json",
+        "User-Agent": USER_AGENT,
+    }
     if data is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url + path, data=data, headers=headers, method=method)

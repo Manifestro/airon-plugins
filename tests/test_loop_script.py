@@ -40,3 +40,27 @@ def test_start_wants_all_three_metric_flags_or_none(monkeypatch, tmp_path, capsy
     args = ["x", "--project", "dy", "--metric", "eval/wer", "--goal", "min", "--target", "0.1"]
     assert loop.start(args) == 0
     assert (sent[-1]["metric"], sent[-1]["direction"], sent[-1]["target"]) == ("eval/wer", "min", 0.1)
+
+
+def test_requests_carry_the_plugin_agent_name(monkeypatch):
+    seen = {}
+
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"{}"
+
+    def fake(request, timeout):
+        seen["agent"] = request.get_header("User-agent")
+        return Answer()
+
+    monkeypatch.setenv("AIRON_URL", "https://example.test")
+    monkeypatch.setenv("AIRON_API_KEY", "k")
+    monkeypatch.setattr(loop.urllib.request, "urlopen", fake)
+    loop.call("GET", "/api/loops/x")
+    assert seen["agent"].startswith("airon-plugin/")
