@@ -1,0 +1,68 @@
+# airon plugin
+
+Works an Airon project from a coding session: research loops, skills for the usual Airon tasks,
+and guards that stop a few things an agent must not do.
+
+## Install
+
+From the repository's marketplace:
+
+```
+/plugin marketplace add Manifestro/airon-plugins
+/plugin install airon@airon
+```
+
+Or load it straight from a checkout, for one session:
+
+```
+claude --plugin-dir path/to/plugins/airon
+```
+
+## Credentials
+
+The plugin talks to your Airon server with a developer key (a tracker key cannot run a loop).
+Either set
+
+```
+export AIRON_URL=https://<your airon server>
+export AIRON_API_KEY=<developer key>
+```
+
+or run `airon login` once: the plugin reads what it saves in the same place the `airon` command does.
+
+## Commands
+
+- `/airon:loop GOAL --project SLUG --metric eval/NAME --goal min|max --target N` starts a research
+  loop. The agent works the project one step a turn until a closed experiment reaches the target,
+  the experiment limit is hit or the budget floor is reached. People follow and stop it on the
+  project's page. See `docs/loops.md`.
+- `/airon:cancel` ends the loop that is on in this directory.
+
+## Skills
+
+In `skills/`:
+
+- `airon-experiment`
+- `airon-debug-job`
+- `airon-yaml`
+- `airon-tracking`
+
+## Guards
+
+A `PreToolUse` hook (`scripts/guard.py`) checks the agent's calls before they run. It needs only
+`python3` (3.9 or later), answers at once, and when it fails for any reason it lets the call through.
+
+| Call | What happens |
+| --- | --- |
+| `stop_job` of a job on several shards, or one that has run over an hour, or one that cannot be read | asks you first: stopping loses the work in flight and a restart means a new machine |
+| `stop_job` of a short single-machine job | goes through |
+| `ssh`, `scp`, `sftp`, `rsync` over ssh or to `host:path`, and the AWS CLI (`aws`) in a Bash command | denied: describe the work in `airon.yaml` and use `launch` |
+| Downloading or running models on this computer (`huggingface-cli download`, `hf download`, `ollama run`/`pull`, `vllm serve`, `python -c` with `from_pretrained` or `snapshot_download`, `git lfs pull` or `git clone` of Hugging Face repositories, `curl`/`wget` of `huggingface.co/.../resolve/...`) | denied: run it as an Airon job with `launch` |
+| `git commit` or `gh pr create`/`edit` whose message mentions an AI tool, "Co-Authored-By" or "Generated with" | denied: commits are written as the person's own |
+
+Only command positions are checked, so words inside strings (`git commit -m "fix ssh docs"`) pass.
+
+### Escape hatch for models
+
+If you run the agent itself on a GPU machine, set `AIRON_ALLOW_LOCAL_MODELS=1` in its environment.
+That turns off the model rule only; the other guards stay on.

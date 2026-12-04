@@ -1,0 +1,16 @@
+{
+  "name": "airon",
+  "description": "Plugins for working Airon projects from a coding session.",
+  "owner": {
+    "name": "Manifestro"
+  },
+  "plugins": [
+    {
+      "name": "airon",
+      "description": "Research loops over an Airon project, skills for experiments, airon.yaml, tracking and failed jobs, and guards against unsafe actions.",
+      "source": "./plugins/airon",
+      "category": "development",
+      "version": "0.1.0"
+    }
+  ]
+}

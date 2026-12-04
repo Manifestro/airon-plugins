@@ -1,0 +1,38 @@
+{
+  "description": "The research loop (a turn that ends while a loop is on starts the next step) and guards against stopping long jobs, working on machines by hand, running models here and AI traces in commits.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/loop.py\" hook",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\"",
+            "timeout": 40
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__stop_job",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\"",
+            "timeout": 40
+          }
+        ]
+      }
+    ]
+  }
+}
