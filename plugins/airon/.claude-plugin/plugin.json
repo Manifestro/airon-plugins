@@ -1,6 +1,6 @@
 {
   "name": "airon",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Research loop over an Airon project: one step of the experiment tree per turn until the goal, the experiment limit or the budget floor.",
   "author": {
     "name": "Airon"

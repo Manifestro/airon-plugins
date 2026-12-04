@@ -31,6 +31,15 @@ stages: {train: python t.py}     run: python t.py      # means train when type i
 `train` is an error, and `metrics` and `checkpoint` are not needed. Optional `result: {dataset: new-name}`
 makes the outputs a new catalogue dataset (the name must be free).
 
+A `type: run` job must report its progress, or people see only "running" for hours. Report the
+whole job as one bar that runs from start to end (its outer loop: files, packs, batches), and the
+current piece as a second bar if useful; keep each bar's name the same for the whole run (not one
+name per file). In Python: `for f in airon.track(files, "files", unit="files")`; from bash:
+`echo "::airon progress name=packs done=3.4 total=14 unit=packs"` (`done` may be a fraction).
+Airon shows each bar with time left, and for a sharded job adds them up into one share and an end
+time. Free numbers (hours processed, failures) go in `::airon metric audio_h=112.3`. Your own JSON
+log lines are kept but not read as progress.
+
 ## Stages (fixed order, first failure stops)
 
 `clone` (Airon) > `setup` > `data` > `check` (Airon) > `test` > `dry` > `train` (or `run`) > `eval` > `merge` (shards only) > `finish` (Airon).

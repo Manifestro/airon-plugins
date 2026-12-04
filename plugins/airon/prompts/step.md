@@ -26,7 +26,8 @@ not this chat: the next turn may start without your memory of this one.
    (training, evaluation, preparing or converting data) is one experiment grown from a head of the
    tree, with what it changes, what it should produce and how you will judge it written before
    the run: a training job is judged by its `eval/` metric, a data job (`type: run`) by what it
-   must produce. Make it running with the pushed commit, then `launch`. One experiment is one
+   must produce, and a data job prints its progress as one bar (skill `airon-yaml`). Make it
+   running with the pushed commit, then `launch`. One experiment is one
    configuration or one piece of work; a variant is a sibling, never "1a/1b". Work that needs no
    machine (code, documents, a question to a person) is done directly.
 

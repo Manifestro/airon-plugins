@@ -48,6 +48,9 @@ Every call is safe: tracking never raises into the loop and never blocks it.
 - Non-training stages: `airon.track(items, "name", unit="files")`, `airon.progress("name", done, total, unit)`,
   `airon.metric(wer=0.142)` (shown as `<stage>/wer`). tqdm bars need nothing. From bash:
   `echo "::airon progress name=resample done=400 total=3000 unit=files"`. They print nothing outside a job.
+  A job that is not training always reports one bar for its whole work (the outer loop, one fixed
+  name, `done` may be a fraction): that bar is the job's progress and time left, and across shards
+  Airon sums them. A new bar name per file or pack shows only the current piece.
 - Shards: `airon.shard(items)`, `airon.shard_info()`, `airon.output(path)`, `airon.outputs()`.
   In a `type: run` job write results to `$AIRON_OUTPUT`; data is in `$AIRON_DATA`.
 
