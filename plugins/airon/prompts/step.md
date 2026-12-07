@@ -15,7 +15,8 @@ not this chat: the next turn may start without your memory of this one.
 1. `connect` if you have no session_id in this conversation (project `{project}`), else `whatsnew`.
    Answer anything in `inbox` that is addressed to you.
 2. A job is running and there is nothing else to do for the goal: do not wait for it yourself.
-   End the turn at once with `<airon-loop>waiting</airon-loop>` (see below).
+   End the turn at once with `<airon-loop>waiting</airon-loop>` (see below). When the loop has
+   just woken you, something changed: read what before you wait again.
 3. A job is `held` or failed: read `job_status` with `stage=` and `grep=`, fix the code, commit,
    push, `retry_job` with the new commit. Never a new `launch` instead of a retry.
 4. A job finished: read its result (metrics, `summary.md`, `list_files`), record it on the

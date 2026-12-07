@@ -31,7 +31,7 @@ STATE = Path(".claude") / "airon-loop.local.json"
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "step.md"
 MARK = re.compile(r"<airon-loop>(.*?)</airon-loop>", re.S)
 API_FAILURES_TO_END = 3
-VERSION = "0.3.2"
+VERSION = "0.3.3"
 # While the agent waits, this script waits for it, asking Airon every POLL seconds whether
 # anything worth waking for happened, up to WAIT seconds per turn (under the hook's timeout).
 WAIT_SECONDS = float(os.environ.get("AIRON_LOOP_WAIT_S") or 3000)
@@ -234,7 +234,7 @@ def wait(loop_id: str, first: str, seconds: float | None = None) -> dict[str, An
     while time.monotonic() < deadline:
         time.sleep(min(POLL_SECONDS, max(0.0, deadline - time.monotonic())))
         try:
-            seen = call("GET", f"/api/loops/{loop_id}/watch")
+            seen = call("GET", f"/api/loops/{loop_id}/watch?since={urllib.parse.quote(first)}")
         except ApiError as exc:
             if exc.code == 404:  # a server from before waiting: wake as before, end nothing
                 return {"note": "this Airon cannot wait for you: check the job yourself"}
@@ -249,10 +249,17 @@ def wait(loop_id: str, first: str, seconds: float | None = None) -> dict[str, An
             return {"ended": str(seen.get("end_reason") or seen.get("status"))}
         if seen.get("fingerprint") != first:
             minutes = max(1, round((time.monotonic() - started) / 60))
+            lines = [str(x) for x in seen.get("lines") or []]
             return {
-                "note": f"something changed in the project after {minutes} min of waiting:"
-                " see `whatsnew` and the job's status",
+                "note": f"something changed in the project after {minutes} min of waiting"
+                + (
+                    ": the figures below are as of now"
+                    if lines
+                    else ": the figures below are from before you waited and may be out of date;"
+                    " see `whatsnew` and `job_status` before you decide"
+                ),
                 "loop": seen.get("loop") or {},
+                "lines": lines,
             }
     if seconds < WAIT_SECONDS:
         return {"note": IDLE_NOTE.format(minutes=f"{seconds / 60:.0f}")}
@@ -314,7 +321,7 @@ def hook() -> int:
         )
         if woke.get("ended"):
             return end(path, woke["ended"])
-        status = [woke["note"], *status]
+        status = [woke["note"], *(woke.get("lines") or status)]
         if woke.get("loop"):  # a goal changed on the web while it waited
             loop = state["loop"] = woke["loop"]
             save(path, state)

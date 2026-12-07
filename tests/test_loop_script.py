@@ -97,7 +97,15 @@ def test_wait_wakes_when_the_fingerprint_moves(monkeypatch):
     )
     woke = loop.wait("L1", "a")
     assert "something changed" in woke["note"] and len(seen) == 4
-    assert seen[0] == "/api/loops/L1/watch"
+    assert seen[0] == "/api/loops/L1/watch?since=a"
+    assert "before you waited" in woke["note"]  # an older Airon sends no fresh lines
+
+
+def test_a_wake_carries_the_lines_as_they_are_now(monkeypatch):
+    fresh = ["CS-53: its job CS-53/1 has ended (done): read its result and close CS-53"]
+    answers(monkeypatch, [{"status": "running", "fingerprint": "b", "lines": fresh}])
+    woke = loop.wait("L1", "a")
+    assert woke["lines"] == fresh and "as of now" in woke["note"]
 
 
 def test_wait_ends_when_a_person_stops_the_loop(monkeypatch):
