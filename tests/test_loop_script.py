@@ -144,3 +144,15 @@ def test_resume_refuses_an_ended_loop_and_needs_an_id(monkeypatch, tmp_path, cap
 def test_wait_on_a_server_without_watch_wakes_and_ends_nothing(monkeypatch):
     answers(monkeypatch, [loop.ApiError("Airon answered 404: Not Found", 404)])
     assert "cannot wait" in loop.wait("L1", "a")["note"]
+
+
+def test_a_loop_with_no_job_going_waits_briefly_and_says_why(monkeypatch):
+    assert loop.in_flight({"last_status": {"jobs": [{"job": "CS-55/1", "status": "running"}]}})
+    assert loop.in_flight({"last_status": {"jobs": [{"job": "CS-55/1", "status": "approval"}]}})
+    assert not loop.in_flight({"last_status": {"jobs": [{"job": "CS-54/2", "status": "done"}]}})
+    assert not loop.in_flight({"last_status": {"jobs": []}})
+    answers(monkeypatch, [{"status": "running", "fingerprint": "a"}] * 20)
+    clock = iter(range(0, 10_000, 60))
+    monkeypatch.setattr(loop.time, "monotonic", lambda: next(clock))
+    woke = loop.wait("L1", "a", 600.0)
+    assert "no job is going in Airon" in woke["note"] and "in this turn" in woke["note"]

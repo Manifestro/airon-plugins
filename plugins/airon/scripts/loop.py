@@ -31,11 +31,17 @@ STATE = Path(".claude") / "airon-loop.local.json"
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "step.md"
 MARK = re.compile(r"<airon-loop>(.*?)</airon-loop>", re.S)
 API_FAILURES_TO_END = 3
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 # While the agent waits, this script waits for it, asking Airon every POLL seconds whether
 # anything worth waking for happened, up to WAIT seconds per turn (under the hook's timeout).
 WAIT_SECONDS = float(os.environ.get("AIRON_LOOP_WAIT_S") or 3000)
 POLL_SECONDS = float(os.environ.get("AIRON_LOOP_POLL_S") or 60)
+# With no job going in Airon the agent is waiting on something Airon cannot see (often work it
+# started in this session, whose result cannot reach it while this script holds the session):
+# hold it only this long.
+IDLE_WAIT_SECONDS = float(os.environ.get("AIRON_LOOP_IDLE_WAIT_S") or 600)
+# A job in one of these has nothing left to wait for.
+JOB_OVER = {"done", "failed", "stopped", "held"}
 WATCH_FAILURES_TO_WAKE = 5
 USER_AGENT = f"airon-plugin/{VERSION}"
 
@@ -203,11 +209,26 @@ def end(path: Path, why: str) -> int:
     return 0
 
 
-def wait(loop_id: str, first: str) -> dict[str, Any]:
+def in_flight(loop: dict[str, Any]) -> bool:
+    """Whether Airon has a job still going for this loop: running, queued or in approval."""
+    jobs = (loop.get("last_status") or {}).get("jobs") or []
+    return any(str(j.get("status")) not in JOB_OVER for j in jobs if isinstance(j, dict))
+
+
+IDLE_NOTE = (
+    "no job is going in Airon, so the loop woke you after {minutes} min. If you are waiting for"
+    " work of your own in this session (a subagent, a review, a background command), its result"
+    " cannot reach you while the loop waits: wait for it now, in this turn, and go on. Only a job,"
+    " an approval or a person's answer is worth <airon-loop>waiting</airon-loop>."
+)
+
+
+def wait(loop_id: str, first: str, seconds: float | None = None) -> dict[str, Any]:
     """Wait here, at no cost to the agent, until the project moves: a job changes stage or
     ends, an experiment changes, a question comes, a person changes or stops the loop. Gives
     {"ended": why} when the loop is over, else {"note": what woke it, "loop": the loop now}."""
-    deadline = time.monotonic() + WAIT_SECONDS
+    seconds = WAIT_SECONDS if seconds is None else seconds
+    deadline = time.monotonic() + seconds
     failures = 0
     started = time.monotonic()
     while time.monotonic() < deadline:
@@ -233,8 +254,10 @@ def wait(loop_id: str, first: str) -> dict[str, Any]:
                 " see `whatsnew` and the job's status",
                 "loop": seen.get("loop") or {},
             }
+    if seconds < WAIT_SECONDS:
+        return {"note": IDLE_NOTE.format(minutes=f"{seconds / 60:.0f}")}
     return {
-        "note": f"nothing changed in {WAIT_SECONDS / 60:.0f} min of waiting: if you are still"
+        "note": f"nothing changed in {seconds / 60:.0f} min of waiting: if you are still"
         " waiting on the same thing, do not call any tool, just end the turn at once with"
         " <airon-loop>waiting</airon-loop>"
     }
@@ -283,7 +306,12 @@ def hook() -> int:
     save(path, state)
     status = [str(line) for line in answer.get("status") or []]
     if said.lower() == "waiting" and answer.get("fingerprint"):
-        woke = wait(state["loop_id"], str(answer["fingerprint"]))
+        idle = not in_flight(loop)
+        woke = wait(
+            state["loop_id"],
+            str(answer["fingerprint"]),
+            min(IDLE_WAIT_SECONDS, WAIT_SECONDS) if idle else WAIT_SECONDS,
+        )
         if woke.get("ended"):
             return end(path, woke["ended"])
         status = [woke["note"], *status]

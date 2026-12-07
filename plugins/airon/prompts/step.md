@@ -37,6 +37,10 @@ person. End the turn with the line `<airon-loop>waiting</airon-loop>` and call n
 when a job changes stage or ends, an experiment changes, a question comes, or a person changes the
 loop; or after about 50 minutes, to check in. Never sleep in a shell.
 
+`waiting` is only for things in Airon. Work you start in this session (a subagent, a code review,
+a background command) you wait for here, in the same turn: while the loop waits, its result cannot
+reach you, so never end a turn with `waiting` while it runs.
+
 Never, inside this loop:
 - stop a job that runs on several shards or has run for more than an hour. Explain why it should
   stop and end with `<airon-loop>stop: a person must approve stopping <JOB></airon-loop>`;
