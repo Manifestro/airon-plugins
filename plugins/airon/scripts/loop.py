@@ -31,7 +31,7 @@ STATE = Path(".claude") / "airon-loop.local.json"
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "step.md"
 MARK = re.compile(r"<airon-loop>(.*?)</airon-loop>", re.S)
 API_FAILURES_TO_END = 3
-VERSION = "0.3.3"
+VERSION = "0.4.0"
 # While the agent waits, this script waits for it, asking Airon every POLL seconds whether
 # anything worth waking for happened, up to WAIT seconds per turn (under the hook's timeout).
 WAIT_SECONDS = float(os.environ.get("AIRON_LOOP_WAIT_S") or 3000)

@@ -62,6 +62,8 @@ In `skills/`:
 - `airon-yaml`
 - `airon-tracking`
 - `airon-cli`: start, follow, retry and stop jobs with the `airon` command; `airon sync` for runs saved offline
+- `airon-prepare-once`: data that every job prepares the same way is made once as a dataset; Airon's `warm_up` note says when a job spent its time before the first training step
+- `airon-fresh-eyes`: when research goes in circles, two subagents on Opus (an auditor of the code and record, and a fresh mind given only the task and what failed) before the next experiment
 
 ## Guards
 

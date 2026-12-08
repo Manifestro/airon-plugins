@@ -28,9 +28,16 @@ not this chat: the next turn may start without your memory of this one.
    tree, with what it changes, what it should produce and how you will judge it written before
    the run: a training job is judged by its `eval/` metric, a data job (`type: run`) by what it
    must produce, and a data job prints its progress as one bar (skill `airon-yaml`). Make it
-   running with the pushed commit, then `launch`. One experiment is one
+   running with the pushed commit, then `launch`. A job's script that downloads, unpacks or
+   decodes the same data as the last job, or a finished job whose status says it spent its time
+   before the first training step: prepare that data once as a dataset first (skill
+   `airon-prepare-once`). One experiment is one
    configuration or one piece of work; a variant is a sibling, never "1a/1b". Work that needs no
    machine (code, documents, a question to a person) is done directly.
+6. Three experiments closed in a row without bringing the goal nearer, the same failure back
+   again, or only variants of one idea left: before the next experiment, use the skill
+   `airon-fresh-eyes` (two subagents on Opus, an auditor and a fresh mind) and record what you
+   pick and why.
 
 Waiting is a step too, and it is free: a job running, in `approval` or `queued`, or a question to a
 person. End the turn with the line `<airon-loop>waiting</airon-loop>` and call no waiting tool
