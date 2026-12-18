@@ -31,10 +31,12 @@ STATE = Path(".claude") / "airon-loop.local.json"
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "step.md"
 MARK = re.compile(r"<airon-loop>(.*?)</airon-loop>", re.S)
 API_FAILURES_TO_END = 3
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 # While the agent waits, this script waits for it, asking Airon every POLL seconds whether
 # anything worth waking for happened, up to WAIT seconds per turn (under the hook's timeout).
-WAIT_SECONDS = float(os.environ.get("AIRON_LOOP_WAIT_S") or 3000)
+# Some hosts kill a hook that runs past about 24 minutes, with no error and nothing to wake the
+# agent after it: a job that ends later is never seen. 15 minutes stays clear of that.
+WAIT_SECONDS = float(os.environ.get("AIRON_LOOP_WAIT_S") or 900)
 POLL_SECONDS = float(os.environ.get("AIRON_LOOP_POLL_S") or 60)
 # With no job going in Airon the agent is waiting on something Airon cannot see (often work it
 # started in this session, whose result cannot reach it while this script holds the session):

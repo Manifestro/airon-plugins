@@ -50,7 +50,7 @@ or run `airon login` once: the plugin reads what it saves in the same place the 
 
 While the agent waits for a job, a person or a machine, it ends its turn and the plugin waits for
 it: it asks Airon once a minute whether anything changed (a job's stage or end, an experiment, a
-question, the loop itself) and wakes the agent only then, or after 50 minutes to check in. Waiting
+question, the loop itself) and wakes the agent only then, or after 15 minutes to check in. Waiting
 costs no model time. `AIRON_LOOP_POLL_S` and `AIRON_LOOP_WAIT_S` change the two intervals.
 
 ## Skills
