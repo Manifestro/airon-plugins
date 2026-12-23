@@ -66,7 +66,8 @@ Never write `clone`, `check` or `finish`. Commands run with `bash -eo pipefail` 
   Without a `checkpoint` block you get a warning: a dead machine loses everything.
 - `datasets: [name]`: catalogue names (`list_datasets`). Licence must be recorded, and commercial use
   not `no`. For data on the machine prefer `inputs: {data: name, models: [DY-40, DY-41/2@last]}`;
-  the script then reads `$AIRON_DATA` and `$AIRON_MODELS/<id>/`. Do not mix this form of `inputs`
+  the script then reads `$AIRON_DATA` and `$AIRON_MODELS/<id>/`. Several datasets are a list,
+  `data: [audio, labels]`: each in `$AIRON_DATA/<name>/`, and shards split only the first. Do not mix this form of `inputs`
   with the other form (`inputs: {setup: [requirements.lock]}`, files that decide whether a passed stage can be skipped).
 - `estimate: {steps: 15000}`: steps of the full train; lets `check` after the dry run test that it fits `ttl` and budget.
 - `env: {NAME: value}`: plain values; names starting `AIRON_` are refused; no secrets.

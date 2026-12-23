@@ -25,7 +25,12 @@ that follows reads a dataset with a large part missing, without any error.
    result.dataset" on a data job means stop and fix the file.
 3. **One job with shards, not many jobs by hand.** `shards: N` splits the inputs, retries one
    shard alone and makes one dataset.
-4. **Name outputs after their item** (`<item>.npz`), never by a counter, so a second pass and a
+4. **Labels or a manifest kept apart from the audio** go in as a second dataset:
+   `inputs: {data: [audio, audio-labels]}`. Each is in `$AIRON_DATA/<name>/`. Shards split only the
+   first; the others come whole to every shard, so find a label by its item's name. Do not copy
+   labels into the audio's dataset or into the repository to get them on the machine. (Airon says
+   "inputs.data must be a dataset name" to a list: it is older and takes one dataset.)
+5. **Name outputs after their item** (`<item>.npz`), never by a counter, so a second pass and a
    check can match them.
 
 ## When part of it failed
