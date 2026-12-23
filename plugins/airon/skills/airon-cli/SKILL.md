@@ -106,7 +106,8 @@ ask the person first and say what stopping costs (the work in flight, the time t
 
 `update_experiment(session_id, doc_id, base_version, status=..., metrics={...}, verdict=...,
 learned="<one sentence>")`. A data job:
-`register_dataset` for what it made (or `result: dataset:` in `airon.yaml` does it).
+`result: {dataset: ...}` in `airon.yaml` registers what it made (`register_dataset` for files made
+outside Airon). First compare the plan with the dataset (skill `airon-data-job`).
 
 ## Sync: runs that did not reach Airon
 

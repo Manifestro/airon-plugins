@@ -64,6 +64,7 @@ In `skills/`:
 - `airon-cli`: start, follow, retry and stop jobs with the `airon` command; `airon sync` for runs saved offline
 - `airon-prepare-once`: data that every job prepares the same way is made once as a dataset; Airon's `warm_up` note says when a job spent its time before the first training step
 - `airon-fresh-eyes`: when research goes in circles, two subagents on Opus (an auditor of the code and record, and a fresh mind given only the task and what failed) before the next experiment
+- `airon-data-job`: a job that makes data is done when the data is in the dataset; where outputs go, how to finish the missing part with `add: true`, and what to compare before the experiment is closed
 - `airon-wrap-up`: when the person says "округляйся" (or "wrap up"), a summary from evidence (done, checked and how, not checked, decisions, what is left, where it lies) saved as a note in Airon and shown in the chat
 
 ## Guards

@@ -28,8 +28,10 @@ stages: {train: python t.py}     run: python t.py      # means train when type i
 ```
 
 `type: run` is for work that trains nothing (download, transcribe, compare). Then `run:` is required,
-`train` is an error, and `metrics` and `checkpoint` are not needed. Optional `result: {dataset: new-name}`
-makes the outputs a new catalogue dataset (the name must be free).
+`train` is an error, and `metrics` and `checkpoint` are not needed. `result: {dataset: new-name}` makes
+the outputs a new catalogue dataset; `result: {dataset: existing-name, add: true}` adds them to one
+that exists. Without `result` the files stay in the job's folder and no other job can read them:
+right for a benchmark, wrong for data (skill `airon-data-job`).
 
 A `type: run` job must report its progress, or people see only "running" for hours. Report the
 whole job as one bar that runs from start to end (its outer loop: files, packs, batches), and the

@@ -49,7 +49,9 @@ experiments that adds up to whole days of machine time.
    script still has the preparation code, it runs only when the prepared files are missing, and
    says so loudly.
 5. **Version, do not overwrite.** A changed recipe is a new dataset (`-v1`). Old experiments keep
-   pointing at what they used.
+   pointing at what they used. The missing part of the same recipe is not a new version: add it
+   with `result: {dataset: speech-16k-v0, add: true}`. Before you close the experiment, prove the
+   dataset is whole (skill `airon-data-job`).
 
 ## What stays in the training job
 
