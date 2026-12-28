@@ -41,13 +41,14 @@ Jobs are DY-40 (a job), DY-40/2 (a shard of a split job) or DY-40/4.3 (one shard
 
 ## 2. Read the cause
 
-1. `job_status(job)`: the failed stage, the exception, the exit code and the last error line.
-2. Then the console, narrowed down (each stage keeps its own last 2000 lines):
+1. `job_status(job)`: the failed stage, the exception, the exit code, the last error line and
+   the newest metrics. `full=true` adds airon.yaml as read and every earlier attempt.
+2. Then the console, narrowed down; it comes alone, without the rest (each stage keeps its own last 2000 lines):
    - `job_status(job, log=50)`: last 50 lines (at most 500).
    - `job_status(job, stage="dry", log=100)`: one stage. The dry run's lines stay after the train.
    - `job_status(job, grep="error|Traceback|OOM|nan")`: matching lines, case-insensitive regex.
    - `attempt=N` reads an earlier attempt. Lines read `[stage] text`; `[stage!]` is stderr.
-3. Metrics of an attempt: `get_run(run_id)`. Result files of a run job: `list_files(job=...)`,
+3. Metrics of an attempt: `get_run(run_id)`, or `get_run(job, metrics=[...])` for some along the steps. Result files of a run job: `list_files(job=...)`,
    then `read_file(path, job=...)`. Look at `summary.md` first.
 
 Reading the exit code:

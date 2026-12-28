@@ -53,7 +53,7 @@ invent a time.
 | `starting`, `setup`, `data` | got a machine; installs; brings the data |
 | `dry` | the built-in check is running |
 | `run`, `train` | the real work has begun |
-| `step N` | steps done of all, speed, time left. After an evaluation read its number (`job_status` with `grep=`) and compare it with the bar set before the launch |
+| `step N` | steps done of all, speed, time left. After an evaluation read its number (`get_run(job, metrics=["eval/*"])`) and compare it with the bar set before the launch |
 | `new best checkpoint` | one line |
 | `STALL` | read the console now: a long evaluation is normal, a hang is not |
 | `watch error` | Airon did not answer; if it repeats, tell the person the job is not being watched |

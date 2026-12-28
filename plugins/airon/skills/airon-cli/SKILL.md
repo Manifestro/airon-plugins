@@ -80,7 +80,13 @@ loop. `queued` means no machine of the type is free yet: it starts by itself.
 
 ## 6. A failure
 
-Read the cause with MCP `job_status(job, stage=..., grep=..., log=...)` (skill `airon-debug-job`).
+Read the cause (skill `airon-debug-job`) with MCP `job_status(job, stage=..., grep=..., log=...)`, or:
+
+```bash
+airon logs DY-40/1 --stage dry -n 200      # package 0.6.5 or newer
+airon logs DY-40/1 --grep "error|Traceback"
+```
+
 Fix, commit, push, then:
 
 ```bash

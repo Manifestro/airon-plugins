@@ -17,7 +17,7 @@ to the end.
 1. `connect(agent, client, project, task, repository)` once per session. Keep `session_id` and pass
    it to every write. Work only in your own project.
 2. When resuming, `whatsnew(session_id)`. Answer anything in `inbox`.
-3. `tree(session_id)`. Heads are experiments that are over, not dead ends, with nothing alive
+3. `tree(session_id)`; one branch in full: `tree(session_id, experiment=...)`. Heads are experiments that are over, not dead ends, with nothing alive
    growing from them. Dead ends say what not to repeat.
 4. `search` before you create: the experiment may already exist.
 5. Pick the head the evidence favours: the best primary metric, or the open question in its
@@ -97,7 +97,7 @@ small eval). If a job fails or is held, use the skill `airon-debug-job`.
 ## 6. Wait and read the result
 
 - `wait_job(job, timeout_s=600)` again and again until `over` is true. Never `sleep` in a shell.
-  `job_status` is large: call it when something changed, not on a timer.
+  To follow a metric: `get_run(job, metrics=["eval/*"], points=10)`, its values along the steps.
 - If the result is already clear before the end (the metric cannot reach its gate, the loss
   diverged, the cause is found), you may stop the run, but read the stop rules in
   `airon-debug-job` first. A job on several shards, or one that ran more than an hour, needs a
