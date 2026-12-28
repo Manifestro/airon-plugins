@@ -68,7 +68,7 @@ from a previous run (`get_run`). Do not change the gates after seeing curves.
 3. `airon init --type train --experiment XX-07` (or `--type run` for jobs that do not train) writes
    `airon.yaml`. Fix every line marked `CHECK`. Never write secrets in it.
 4. `metrics: {primary: eval/..., goal: min|max}` is required.
-5. `airon check` (free) until clean. Read its `estimate_usd`.
+5. `airon check` (free) until clean; it may be run while the experiment is still planned. Read its `estimate_usd`.
 6. `update_experiment(session_id, doc_id, base_version, status="running", commit="<sha>")`.
    Use the version you just read.
 7. `launch(session_id, yaml=<the file's text>, experiment="XX-07", commit="<sha>")`. It is billable
@@ -87,7 +87,7 @@ small eval). If a job fails or is held, use the skill `airon-debug-job`.
   run needs: it is the safety net and the price bound.
 - At or under the project's launch limit the job starts at once.
 - Above the limit, `launch` still works: the job is in `approval` and waits for a person's yes on
-  its run page. Do not ask in chat and do not retry. Either call `wait_job(job, timeout_s=600)`
+  its run page. Do not ask in chat and do not retry. Either call `wait_job(job)`
   and go on when it returns, or make the run cheaper (shorter `ttl`, fewer machines) and launch
   again.
 - The open version has a budget (`budget` in `connect`: `remaining_usd`). When it is zero,
@@ -96,7 +96,8 @@ small eval). If a job fails or is held, use the skill `airon-debug-job`.
 
 ## 6. Wait and read the result
 
-- `wait_job(job, timeout_s=600)` again and again until `over` is true. Never `sleep` in a shell.
+- `wait_job(job)` again and again until `over` is true. Never `sleep` in a shell.
+  It waits 50 s; pass `timeout_s=600` only if your client does not cut long calls.
   To follow a metric: `get_run(job, metrics=["eval/*"], points=10)`, its values along the steps.
 - If the result is already clear before the end (the metric cannot reach its gate, the loss
   diverged, the cause is found), you may stop the run, but read the stop rules in

@@ -27,12 +27,12 @@ Jobs are DY-40 (a job), DY-40/2 (a shard of a split job) or DY-40/4.3 (one shard
 
 ## 1. See the state
 
-`wait_job(job, timeout_s=600)` returns at once when the job changed or ended; it gives `status`,
+`wait_job(job)` waits 50 s (`timeout_s` up to 600 if your client allows long calls) and returns at once when the job changed or ended; it gives `status`,
 `changed` and `over`. States you will meet:
 
 | State | Meaning | What to do |
 |---|---|---|
-| `approval` | The launch is above the project's limit. It waits for a person's yes on its run page. | Do nothing else. `wait_job(job, timeout_s=600)`. Or stop it and launch a cheaper one (shorter `ttl`, fewer machines): a job still waiting has cost nothing. |
+| `approval` | The launch is above the project's limit. It waits for a person's yes on its run page. | Do nothing else. `wait_job(job)`. Or stop it and launch a cheaper one (shorter `ttl`, fewer machines): a job still waiting has cost nothing. |
 | `queued` | AWS has no machine now. Not a failure. Airon retries every 3 minutes and starts the job by itself (up to `resources.wait`). | Keep waiting with `wait_job`. A type that can never fit the vCPU quota is refused at once: tell a person (`cloud_limits` shows it). |
 | `starting`, `running` | Normal. A bar `stuck` means no movement for 10 minutes. | Read the console (below) if `stuck`. |
 | `held` | A stage failed. The machine is kept for `on_fail.hold` (default 30 min) with setup and data intact. | Fix and retry (below). The hold timer is running: be quick. |
@@ -81,7 +81,7 @@ Reading the exit code:
 4. **Never launch again as a new job instead of a retry.** You lose the held machine and its setup.
 5. If the experiment's commit changed, `update_experiment(..., commit="<new sha>")` so Airon's
    record matches what runs. The experiment must stay `running`.
-6. `wait_job(job, timeout_s=600)` and repeat until `over`.
+6. `wait_job(job)` and repeat until `over`.
 
 ## 4. When to give up
 

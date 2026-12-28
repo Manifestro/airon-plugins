@@ -75,7 +75,7 @@ airon status DY-40           # the latest job of DY-40; or a job: DY-40/2
 airon status DY-40 --watch   # one line per change; exits when over: 0 done, 1 failed, 130 stopped
 ```
 
-Run `--watch` in the background, or use the MCP `wait_job(job, timeout_s=600)`. Never a `sleep`
+Run `--watch` in the background, or use the MCP `wait_job(job)`. Never a `sleep`
 loop. `queued` means no machine of the type is free yet: it starts by itself.
 
 ## 6. A failure

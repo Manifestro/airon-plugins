@@ -33,7 +33,7 @@ python3 -u <plugin>/scripts/watch_jobs.py --file <scratchpad>/jobs.txt
   The file is read again every minute: to follow another job, rewrite it, do not restart.
 - Start it with a tool that wakes you on every line (Monitor), with the longest timeout it allows,
   described by the job and its purpose ("DY-40/2, training on clean endings"). Without such a tool
-  use `wait_job(job, timeout_s=600)` again and again.
+  use `wait_job(job)` again and again.
 - **Exactly one** watcher. If you start a new one, stop the old one, or every event comes twice.
   When it times out while jobs still run, start it again at once. It ends by itself when every job
   in the file is over.
