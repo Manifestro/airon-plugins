@@ -50,6 +50,8 @@ Jobs are DY-40 (a job), DY-40/2 (a shard of a split job) or DY-40/4.3 (one shard
    - `attempt=N` reads an earlier attempt. Lines read `[stage] text`; `[stage!]` is stderr.
 3. Metrics of an attempt: `get_run(run_id)`, or `get_run(job, metrics=[...])` for some along the steps. Result files of a run job: `list_files(job=...)`,
    then `read_file(path, job=...)`. Look at `summary.md` first.
+   A file of records (jsonl, csv, json): `read_file(path, job=..., fields=["wer"], sample=10)` gives
+   what the fields hold over the whole file and random records; do not page through it.
 
 Reading the exit code:
 

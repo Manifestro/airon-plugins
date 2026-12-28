@@ -16,7 +16,8 @@ to the end.
 
 1. `connect(agent, client, project, task, repository)` once per session. Keep `session_id` and pass
    it to every write. Work only in your own project.
-2. When resuming, `whatsnew(session_id)`. Answer anything in `inbox`.
+2. When resuming, `whatsnew(session_id)`; after a longer break `whatsnew(session_id, since="<date>")`
+   gives the experiments closed since and what each showed. Answer anything in `inbox`.
 3. `tree(session_id)`; one branch in full: `tree(session_id, experiment=...)`. Heads are experiments that are over, not dead ends, with nothing alive
    growing from them. Dead ends say what not to repeat.
 4. `search` before you create: the experiment may already exist.
@@ -104,7 +105,7 @@ small eval). If a job fails or is held, use the skill `airon-debug-job`.
   `airon-debug-job` first. A job on several shards, or one that ran more than an hour, needs a
   person's explicit yes.
 - Read the outcome: `get_run`, `read_file` or `list_files(job=...)`, and `compare_runs` against the
-  parent. Metrics `eval/...` the job reported are copied into the experiment.
+  parent. Per-item results: `read_file(path, job=..., fields=[...], sample=10)`. Metrics `eval/...` the job reported are copied into the experiment.
 
 ## 7. Close it
 
@@ -121,6 +122,8 @@ update_experiment(session_id, doc_id, base_version,
 - Write the decision in the document: `append` for running notes. Put the best weights on the Hub
   (their address goes in the experiment). Conclusions live in Airon, code in GitHub, numbers in
   the tracker. Nothing important stays only in chat.
+- If the answer to closing carries `architecture`, that document is long behind: when you know what
+  changed in how the system is built, write it there with a `reason`.
 - Then go back to `tree` and pick the next head.
 
 ## Never

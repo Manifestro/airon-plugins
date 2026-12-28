@@ -39,7 +39,8 @@ sees the other's answer. Wait for both in this turn: do not end the turn with `w
 run, because a research loop holds the session and their answers cannot reach you then.
 
 **Auditor.** It may read the repository and Airon (read-only: `connect`, `tree`, `read`,
-`job_status`, `list_files`, `read_file`, `compare_runs`). Prompt it with the goal, the list of
+`job_status`, `list_files`, `read_file`, `compare_runs`). Records are judged
+by `read_file(path, job=..., fields=[...], sample=20)`. Prompt it with the goal, the list of
 what was tried, and:
 
 > Find what this research has missed. Look for:
