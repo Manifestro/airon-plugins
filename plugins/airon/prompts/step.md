@@ -36,7 +36,7 @@ not this chat: the next turn may start without your memory of this one.
    machine (code, documents, a question to a person) is done directly.
 6. Three experiments closed in a row without bringing the goal nearer, the same failure back
    again, or only variants of one idea left: before the next experiment, use the skill
-   `airon-fresh-eyes` (two subagents on Opus, an auditor and a fresh mind) and record what you
+   `airon-fresh-eyes` (two subagents, an auditor and a fresh mind) and record what you
    pick and why.
 
 Waiting is a step too, and it is free: a job running, in `approval` or `queued`, or a question to a

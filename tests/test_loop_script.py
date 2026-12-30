@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import io
+import json
 from pathlib import Path
 
 import pytest
@@ -132,6 +134,7 @@ def test_wait_survives_a_few_failures_and_ends_on_a_lost_key(monkeypatch):
 
 def test_resume_takes_over_the_folders_loop(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CODEX_THREAD_ID", raising=False)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "new")
     loop.save(loop.state_path(), {"loop_id": "L1", "session_id": "old", "loop": {}})
     monkeypatch.setattr(
@@ -164,3 +167,34 @@ def test_a_loop_with_no_job_going_waits_briefly_and_says_why(monkeypatch):
     monkeypatch.setattr(loop.time, "monotonic", lambda: next(clock))
     woke = loop.wait("L1", "a", 600.0)
     assert "no job is going in Airon" in woke["note"] and "in this turn" in woke["note"]
+
+
+def test_codex_names_its_own_session_and_gives_the_last_message(monkeypatch, tmp_path, capsys):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "outer")  # started from another session
+    monkeypatch.setenv("CODEX_THREAD_ID", "thread")
+    assert loop.session_id() == "thread"
+    loop.save(loop.state_path(str(tmp_path)), {"loop_id": "L1", "session_id": "thread"})
+    sent = []
+    monkeypatch.setattr(
+        loop, "call", lambda m, p, b: sent.append(b) or {"action": "continue", "loop": dict(BASE)}
+    )
+    given = {
+        "cwd": str(tmp_path),
+        "session_id": "thread",
+        "transcript_path": None,
+        "last_assistant_message": "ok <airon-loop>done: all</airon-loop>",
+    }
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(given)))
+    assert loop.hook() == 0
+    assert sent == [{"said": "done: all"}]
+    assert json.loads(capsys.readouterr().out)["decision"] == "block"
+
+
+def test_every_manifest_names_one_version():
+    root = SCRIPT.parent.parent
+    market = json.loads((root.parent.parent / ".claude-plugin" / "marketplace.json").read_text())
+    versions = {
+        json.loads((root / d / "plugin.json").read_text())["version"]
+        for d in (".claude-plugin", ".codex-plugin")
+    }
+    assert versions == {loop.VERSION, market["plugins"][0]["version"]}

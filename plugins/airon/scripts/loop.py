@@ -31,7 +31,7 @@ STATE = Path(".claude") / "airon-loop.local.json"
 PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "step.md"
 MARK = re.compile(r"<airon-loop>(.*?)</airon-loop>", re.S)
 API_FAILURES_TO_END = 3
-VERSION = "0.4.7"
+VERSION = "0.5.0"
 # While the agent waits, this script waits for it, asking Airon every POLL seconds whether
 # anything worth waking for happened, up to WAIT seconds per turn (under the hook's timeout).
 # Some hosts kill a hook that runs past about 24 minutes, with no error and nothing to wake the
@@ -116,6 +116,12 @@ def call(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
 
 def state_path(cwd: str | None = None) -> Path:
     return Path(cwd or os.getcwd()) / STATE
+
+
+def session_id() -> str:
+    """The session this command runs in, as the Stop hook will name it. Codex first: started from
+    a Claude Code session, it inherits that one's id beside its own."""
+    return os.environ.get("CODEX_THREAD_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
 
 
 def load(path: Path) -> dict[str, Any] | None:
@@ -284,7 +290,9 @@ def hook() -> int:
     if state.get("session_id") and state["session_id"] != data.get("session_id"):
         return 0  # another session's loop
 
-    marks = MARK.findall(last_text(str(data.get("transcript_path") or "")))
+    # Given with the hook, or read from the transcript, whose format differs between hosts.
+    text = data.get("last_assistant_message") or last_text(str(data.get("transcript_path") or ""))
+    marks = MARK.findall(str(text))
     said = marks[-1].strip()[:2000] if marks else ""
     try:
         answer = call("POST", f"/api/loops/{state['loop_id']}/turn", {"said": said})
@@ -356,7 +364,7 @@ def start(argv: list[str]) -> int:
 
     path = state_path()
     if load(path) is not None:
-        print(f"A loop is already on here ({path}). End it with /airon:cancel first.")
+        print(f"A loop is already on here ({path}). End it first (`loop.py cancel`, or /airon:cancel).")
         return 1
     body = {
         "goal": " ".join(args.goal),
@@ -378,7 +386,7 @@ def start(argv: list[str]) -> int:
         path,
         {
             "loop_id": loop["id"],
-            "session_id": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
+            "session_id": session_id(),
             "loop": loop,
         },
     )
@@ -397,7 +405,7 @@ def resume(argv: list[str]) -> int:
     if not loop_id:
         print(
             "No Airon loop is recorded in this folder. Give its id (on the project's page): "
-            "/airon:resume LOOP_ID"
+            "`loop.py resume LOOP_ID`, or /airon:resume LOOP_ID"
         )
         return 1
     try:
@@ -415,7 +423,7 @@ def resume(argv: list[str]) -> int:
         path,
         {
             "loop_id": loop["id"],
-            "session_id": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
+            "session_id": session_id(),
             "loop": loop,
         },
     )

@@ -37,7 +37,7 @@ python3 -u <plugin>/scripts/watch_jobs.py --file <scratchpad>/jobs.txt
 - **Exactly one** watcher. If you start a new one, stop the old one, or every event comes twice.
   When it times out while jobs still run, start it again at once. It ends by itself when every job
   in the file is over.
-- Never wait with `sleep`. Inside a research loop (`/airon:loop`) do not start it: the plugin waits
+- Never wait with `sleep`. Inside a research loop do not start it: the plugin waits
   for you there.
 - Options: `--every 500` (a line every N steps), `--stall 6` (minutes without a step).
 

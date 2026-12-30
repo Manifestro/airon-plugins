@@ -1,0 +1,17 @@
+{
+  "name": "airon",
+  "version": "0.5.0",
+  "description": "Skills for experiments, airon.yaml, tracking and failed jobs on Airon, a research loop, and guards against unsafe actions.",
+  "author": {
+    "name": "Airon"
+  },
+  "repository": "https://github.com/Manifestro/airon-plugins",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Airon",
+    "shortDescription": "Work an Airon project: experiments, jobs, data, research loops",
+    "developerName": "Manifestro",
+    "category": "Developer Tools"
+  }
+}

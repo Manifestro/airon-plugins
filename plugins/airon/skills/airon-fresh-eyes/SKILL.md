@@ -1,6 +1,6 @@
 ---
 name: airon-fresh-eyes
-description: Use when research goes in circles. Three closed experiments in a row did not move the goal, the same failure keeps coming back, every new idea is a small variant of the last one, or a person says "we are going in circles", "ходим по кругу", "stuck", "nothing helps", "think again". Runs two independent subagents on Opus, an auditor and a fresh mind, before the next experiment.
+description: Use when research goes in circles. Three closed experiments in a row did not move the goal, the same failure keeps coming back, every new idea is a small variant of the last one, or a person says "we are going in circles", "ходим по кругу", "stuck", "nothing helps", "think again". Runs two independent subagents on the strongest model, an auditor and a fresh mind, before the next experiment.
 ---
 
 # Fresh eyes: two subagents when the research is stuck
@@ -32,9 +32,10 @@ Put the measured result in each line and nothing else: no theories about why. Ad
 written, the numbers to beat (where we are, where the target is), and the hard limits (money,
 machines, licence, deadline).
 
-## 2. Two subagents, in parallel, both on Opus
+## 2. Two subagents, in parallel, both on the strongest model
 
-Start both in one message with the Agent tool, `model: "opus"`. Give each its own prompt; neither
+Start both at once with the tool for subagents (Agent with `model: "opus"`, or `spawn_agent` with
+your own model). Give each its own prompt; neither
 sees the other's answer. Wait for both in this turn: do not end the turn with `waiting` while they
 run, because a research loop holds the session and their answers cannot reach you then.
 

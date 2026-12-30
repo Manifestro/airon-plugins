@@ -52,6 +52,18 @@ WHY_TRACE = (
 )
 
 
+WHY_NO_ASK = (
+    " This cannot be asked for you here, so the call is refused. Ask the person in the chat; on a"
+    " clear yes they stop it on the project's page or with `airon stop` in their own terminal."
+)
+
+
+def _cannot_ask(data: dict[str, Any]) -> bool:
+    """Codex takes only allow and deny from a hook: "ask" fails the hook and lets the call
+    through. It gives hooks PLUGIN_ROOT, and a turn_id on stdin."""
+    return bool(os.environ.get("PLUGIN_ROOT")) or "turn_id" in data
+
+
 def decide(kind: str, reason: str) -> dict[str, Any]:
     return {
         "hookSpecificOutput": {
@@ -313,6 +325,9 @@ def main() -> int:
         elif tool.startswith("mcp__") and tool.endswith("__stop_job"):
             answer = stop_job(tool_input)
         if answer:
+            said = answer["hookSpecificOutput"]
+            if said["permissionDecision"] == "ask" and _cannot_ask(data):
+                answer = decide("deny", said["permissionDecisionReason"] + WHY_NO_ASK)
             print(json.dumps(answer, ensure_ascii=False))
     except Exception:
         return 0  # a broken guard must never block work

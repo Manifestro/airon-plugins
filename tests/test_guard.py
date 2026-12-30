@@ -273,6 +273,18 @@ def test_stop_sharded_job_asks(server):
     assert "work in flight" in got["permissionDecisionReason"]
 
 
+def test_a_host_that_cannot_ask_refuses(server):
+    """Codex lets a call through when a hook answers "ask", so there it is a refusal."""
+    answers, env, _ = server
+    answers["DY-1"] = job(shards=4, started=ago(minutes=1))
+    call = {"tool_name": "mcp__airon__stop_job", "tool_input": {"job": "DY-1"}}
+    for got in (run(call | {"turn_id": "t"}, env), run(call, env | {"PLUGIN_ROOT": "/x"})):
+        assert got["permissionDecision"] == "deny"
+        assert "Ask the person in the chat" in got["permissionDecisionReason"]
+    answers["DY-2"] = job(started=ago(minutes=1))
+    assert run({**call, "tool_input": {"job": "DY-2"}, "turn_id": "t"}, env) is None
+
+
 def test_stop_a_shard_asks(server):
     answers, env, _ = server
     answers["DY-1/2"] = job(started=ago(minutes=1), shard=2, group={"job": "DY-1", "shards": []})

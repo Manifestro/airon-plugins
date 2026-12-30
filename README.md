@@ -5,12 +5,25 @@ session work an Airon project.
 
 ## Install
 
+In Claude Code:
+
 ```
 /plugin marketplace add Manifestro/airon-plugins
 /plugin install airon@airon
 ```
 
 Updates: `/plugin marketplace update airon`.
+
+In Codex:
+
+```
+codex plugin marketplace add Manifestro/airon-plugins
+codex plugin add airon@airon
+```
+
+Then start Codex, open `/hooks` and trust the hooks of `airon`: until then the skills work, but the
+guards and the research loop do not. Updates: `codex plugin marketplace upgrade airon`, then
+`codex plugin add airon@airon` again; changed hooks are trusted again.
 
 The plugin needs an Airon developer key: `AIRON_URL` and `AIRON_API_KEY` in the environment, or
 `airon login`.
@@ -23,8 +36,9 @@ The plugin needs an Airon developer key: `AIRON_URL` and `AIRON_API_KEY` in the 
 
 ## Releasing
 
-Raise `version` in `plugins/airon/.claude-plugin/plugin.json` and in `.claude-plugin/marketplace.json`,
-merge to `main` and tag `vX.Y.Z`. Users get it with `/plugin marketplace update airon`.
+Raise the version in `plugins/airon/.claude-plugin/plugin.json`, `plugins/airon/.codex-plugin/plugin.json`,
+`VERSION` in `plugins/airon/scripts/loop.py` and `.claude-plugin/marketplace.json` (a test compares them),
+merge to `main` and tag `vX.Y.Z`. Users get it with the update commands above.
 
 ## Tests
 
