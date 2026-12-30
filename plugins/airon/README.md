@@ -83,6 +83,7 @@ In `skills/`:
 - `airon-fresh-eyes`: when research goes in circles, two subagents (an auditor of the code and record, and a fresh mind given only the task and what failed) before the next experiment
 - `airon-data-job`: a job that makes data is done when the data is in the dataset; where outputs go, how to finish the missing part with `add: true`, and what to compare before the experiment is closed
 - `airon-job-watch`: a job from launch until the machine is off: one watcher (`scripts/watch_jobs.py`, a line per event), a short line to the person for each stage, failures fixed and retried, links only after the check on the GPU
+- `airon-compare-audio`: when a person should listen and judge, one public link with every text said by each model, a score and a comment for each, blind or with names; the scores read back with `audio_scores`
 - `airon-wrap-up`: when the person says "округляйся" (or "wrap up"), a summary from evidence (done, checked and how, not checked, decisions, what is left, where it lies) saved as a note in Airon and shown in the chat
 
 ## Guards

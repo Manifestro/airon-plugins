@@ -1,6 +1,6 @@
 {
   "name": "airon",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Skills for experiments, airon.yaml, tracking and failed jobs on Airon, a research loop, and guards against unsafe actions.",
   "author": {
     "name": "Airon"
